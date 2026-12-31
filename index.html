@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>List Tidy · BuiltByNia</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f5ed;color:#163e37;font:16px/1.6 system-ui;margin:6vh auto;width:min(92%,980px)}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+header{border-bottom:1px solid #b6c7ba;padding-bottom:16px}small{font-weight:700;letter-spacing:.1em}
+h1{font:normal clamp(48px,8vw,84px) Georgia;margin:34px 0 0;letter-spacing:-.05em}
+article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px;margin:24px 0}
+textarea{display:block;width:100%;height:32vh;border:1px solid #a5bcb0;border-radius:14px;padding:16px;margin-top:8px;font:16px/1.6 monospace;resize:vertical;color:inherit}
+textarea[readonly]{background:#e4eee3}button{border:1px solid #376357;border-radius:28px;background:transparent;color:inherit;padding:10px 17px;font:bold 14px system-ui;cursor:pointer}
+button:hover{background:#d9e7d4}button:disabled{opacity:.5;cursor:default}#save{background:#15493e;color:white}
+input{accent-color:#15493e}footer{margin-top:24px;border-top:1px solid #b6c7ba;padding-top:18px}
+</style>
+<header><b>BuiltByNia</b><small>OFFLINE TOOL &nbsp; / &nbsp; 01</small></header>
+<main><h1>List Tidy</h1>
+<p>Paste one item per line. Keep the first copy of each item and skip blank lines.</p>
+<section><label><input type="checkbox" id="fold"> Ignore capitalisation</label>
+<label><input type="checkbox" id="trim" checked> Trim spaces at both ends</label>
+<label><input type="checkbox" id="sort"> Sort A–Z</label>
+<button id="demo">Try an example</button></section>
+<article><label><b>Original list</b><textarea spellcheck="false" id="source" placeholder="Paste your list here…"></textarea></label>
+<label><b>Clean list</b><textarea readonly id="result" placeholder="Your results appear here"></textarea></label></article>
+<section><output id="counts"></output><div><button id="reset">Clear</button>
+<button id="copy">Copy</button> <button id="save">Download .txt</button></div></section>
+<p role="status" id="status"></p></main>
+<footer>All processing stays in this browser. No uploads or tracking.</footer>
+<script>
+const el = id => document.getElementById(id);
+const source = el('source'), result = el('result');
+function update(){
+  const unique = new Map();
+  let repeats = 0;
+  for(let item of source.value.split(/\r?\n/)){
+    if(!item.trim()) continue;
+    if(el('trim').checked) item = item.trim();
+    const key = el('fold').checked ? item.toLowerCase() : item;
+    if(unique.has(key)) repeats++;
+    else unique.set(key,item);
+  }
+  const items = Array.from(unique.values());
+  if(el('sort').checked) items.sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  result.value = items.join('\n');
+  el('counts').textContent = items.length+' kept · '+repeats+' duplicates removed';
+  el('save').disabled = el('copy').disabled = !items.length;
+  el('demo').disabled = !!source.value;
+  el('status').textContent = '';
+}
+source.oninput = update;
+document.querySelectorAll('input').forEach(box=>box.onchange=update);
+el('demo').onclick=()=>{source.value='Pear\nApple\n Pear \n\napple\nMango\nApple';update()};
+el('reset').onclick=()=>{source.value='';update();source.focus()};
+el('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(result.value);el('status').textContent='Copied.'}
+  catch{result.select();el('status').textContent='Text selected. Press ⌘C or Ctrl+C to copy.'}
+};
+el('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([result.value],{type:'text/plain;charset=utf-8'}));
+  a.download='clean-list.txt';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+update();
+</script></html>
